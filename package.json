@@ -1,0 +1,30 @@
+{
+  "name": "hospital-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Patient communication platform: OPD queue + WhatsApp tokens, attendant updates, QR complaints, management dashboard",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "build:shared": "npm run build -w @hp/shared",
+    "build": "npm run build:shared && npm run build -w @hp/api && npm run build -w @hp/web",
+    "dev": "npm run build:shared && concurrently -n shared,api,web -c gray,blue,magenta \"npm run dev -w @hp/shared\" \"npm run dev -w @hp/api\" \"npm run dev -w @hp/web\"",
+    "db:migrate": "npm run prisma:migrate -w @hp/api",
+    "db:seed": "npm run prisma:seed -w @hp/api",
+    "db:reset": "npm run prisma:reset -w @hp/api",
+    "typecheck": "npm run build:shared && npm run typecheck -w @hp/api && npm run typecheck -w @hp/web",
+    "lint": "npm run lint -w @hp/api && npm run lint -w @hp/web",
+    "test": "npm run test -w @hp/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "playwright-core": "1.48.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

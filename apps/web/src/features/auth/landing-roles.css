@@ -1,0 +1,204 @@
+/*
+ * Role selection, built on the ported Blazor styles (landing.css): the same
+ * compact card as Blazor's Staff / Patient choice, now a two-step pick
+ * (area → role). MediCare blue instead of the purple gradient, so it matches
+ * the logo and the portal sidebars.
+ */
+.mch-landing .roles-container {
+  max-width: 460px;
+  min-height: 0;
+  padding: 2rem 0;
+}
+
+.mch-landing .role-selection-card.auth-card {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  padding: 2rem 1.75rem 1.75rem;
+  background: linear-gradient(145deg, #1e88e5 0%, #3f6ad8 100%);
+  box-shadow: 0 18px 40px rgba(30, 136, 229, 0.25);
+  animation: mch-cardSlideIn 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The shimmer band and floating blob read as clutter; the plain gradient is calmer. */
+.mch-landing .role-selection-card::before,
+.mch-landing .role-selection-card::after {
+  display: none;
+}
+
+.mch-landing .role-selection-card .card-header h2 {
+  font-size: 1.45rem;
+  line-height: 1.3;
+  animation: mch-fadeInUp 0.6s ease-out 0.1s both;
+}
+
+.mch-landing .role-selection-card .card-header p {
+  animation: mch-fadeInUp 0.6s ease-out 0.2s both;
+}
+
+.mch-landing .role-selection-card .role-options {
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+/* Compact row: icon disc, text, chevron. */
+.mch-landing .role-selection-card .role-button {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  text-align: left;
+  border-radius: 14px;
+  animation: mch-roleButtonSlide 0.5s ease-out both;
+}
+
+.mch-landing .role-button:nth-child(1) { animation-delay: 0.25s; }
+.mch-landing .role-button:nth-child(2) { animation-delay: 0.35s; }
+.mch-landing .role-button:nth-child(3) { animation-delay: 0.45s; }
+
+/* Hover stays light so the option stands out from the blue card instead of melting into it. */
+.mch-landing .role-selection-card .role-button::before {
+  display: none;
+}
+
+.mch-landing .role-selection-card .role-button:hover {
+  transform: translateY(-2px);
+  background: #f3f8ff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 12px 24px rgba(15, 60, 140, 0.25);
+}
+
+.mch-landing .role-selection-card .role-button:hover h3 {
+  color: #1e6fd0;
+}
+
+.mch-landing .role-selection-card .role-button:hover p {
+  color: #4a5568;
+}
+
+.mch-landing .role-selection-card .role-icon,
+.mch-landing .role-selection-card .role-icon::after,
+.mch-landing .role-selection-card .staff-button:hover .role-icon,
+.mch-landing .role-selection-card .staff-button:hover .role-icon::after {
+  background: linear-gradient(135deg, #1e88e5, #4cc2ff);
+}
+
+.mch-landing .role-selection-card .role-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.mch-landing .role-icon .bi {
+  color: white;
+  font-size: 1.35rem;
+  position: relative;
+  z-index: 2;
+}
+
+.mch-landing .role-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.mch-landing .role-selection-card .role-button h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.15rem;
+}
+
+.mch-landing .role-selection-card .role-button p {
+  font-size: 0.85rem;
+}
+
+.mch-landing .role-chevron {
+  color: #a0aec0;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.mch-landing .role-button:hover .role-chevron {
+  color: #1e6fd0;
+  transform: translateX(4px);
+}
+
+.mch-landing .roles-back {
+  display: block;
+  margin: 1.25rem auto 0;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  animation: mch-fadeInUp 0.5s ease-out 0.5s both;
+}
+
+.mch-landing .roles-back:hover {
+  color: white;
+  text-decoration: underline;
+}
+
+/* The selected role's colour on the login card, so staff can see which portal they are entering. */
+.mch-landing .role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/*
+ * Dark mode: one dark surface (as the login card's #1e293b) with a quiet blue
+ * edge, and options one step lighter — instead of grey tiles on a navy card.
+ */
+.mch-landing .dark-mode .role-selection-card.auth-card {
+  background: #1e293b;
+  border: 1px solid rgba(76, 194, 255, 0.18);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button {
+  background: #273449;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button h3 {
+  color: #e2e8f0;
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button p {
+  color: #94a3b8;
+}
+
+.mch-landing .dark-mode .role-selection-card .role-icon::after {
+  opacity: 0.15;
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button:hover {
+  background: #2e3d56;
+  box-shadow: inset 0 0 0 1px rgba(76, 194, 255, 0.55), 0 12px 24px rgba(0, 0, 0, 0.35);
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button:hover h3,
+.mch-landing .dark-mode .role-button:hover .role-chevron {
+  color: #4cc2ff;
+}
+
+.mch-landing .dark-mode .role-selection-card .role-button:hover p {
+  color: #cbd5e1;
+}
+
+.mch-landing .dark-mode .role-chevron {
+  color: #64748b;
+}
+
+.mch-landing .dark-mode .roles-back {
+  color: #94a3b8;
+}
+
+.mch-landing .dark-mode .roles-back:hover {
+  color: #e2e8f0;
+}

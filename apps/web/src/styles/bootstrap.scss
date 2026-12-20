@@ -1,0 +1,101 @@
+// Bootstrap 5.3 — the same framework the Blazor MediCare-Hub was built on.
+//
+// Only reboot and the components are compiled, not Bootstrap's utility classes
+// (`.p-4 !important` etc.), which would fight the layout utilities used in the
+// pages. Everything sits in the `bootstrap` cascade layer, which index.css orders
+// after Tailwind's base and before its utilities.
+
+@layer bootstrap {
+  @import 'bootstrap/scss/functions';
+
+  // As rendered by the Blazor app: Segoe UI on a light grey page.
+  $font-family-sans-serif: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  $body-bg: #fff; // cards and modals inherit this; the content area paints its own #f8f9fa
+  $enable-dark-mode: false;
+  // Soft, rounded surfaces like the Blazor app's `rounded-4` cards and help card.
+  $card-border-radius: 1rem;
+  $modal-content-border-radius: 1rem;
+  $border-radius: 0.5rem;
+  $border-radius-sm: 0.375rem;
+  $border-radius-lg: 0.75rem;
+
+  @import 'bootstrap/scss/variables';
+  @import 'bootstrap/scss/variables-dark';
+  @import 'bootstrap/scss/maps';
+  @import 'bootstrap/scss/mixins';
+  @import 'bootstrap/scss/root';
+  @import 'bootstrap/scss/reboot';
+  @import 'bootstrap/scss/type';
+  @import 'bootstrap/scss/images';
+  @import 'bootstrap/scss/containers';
+  @import 'bootstrap/scss/tables';
+  @import 'bootstrap/scss/forms';
+  @import 'bootstrap/scss/buttons';
+  @import 'bootstrap/scss/dropdown';
+  @import 'bootstrap/scss/button-group';
+  @import 'bootstrap/scss/nav';
+  @import 'bootstrap/scss/navbar';
+  @import 'bootstrap/scss/card';
+  @import 'bootstrap/scss/pagination';
+  @import 'bootstrap/scss/badge';
+  @import 'bootstrap/scss/alert';
+  @import 'bootstrap/scss/progress';
+  @import 'bootstrap/scss/list-group';
+  @import 'bootstrap/scss/close';
+  @import 'bootstrap/scss/modal';
+  @import 'bootstrap/scss/spinners';
+  @import 'bootstrap/scss/helpers/color-bg';
+  @import 'bootstrap/scss/helpers/visually-hidden';
+
+  // Our dialogs are native <dialog> elements, not `.modal` wrappers, so the
+  // variables Bootstrap declares on `.modal` are declared here instead
+  // (copied from bootstrap/scss/_modal.scss).
+  .mch-modal {
+    --#{$prefix}modal-padding: #{$modal-inner-padding};
+    --#{$prefix}modal-color: #{$modal-content-color};
+    --#{$prefix}modal-bg: #{$modal-content-bg};
+    --#{$prefix}modal-border-color: #{$modal-content-border-color};
+    --#{$prefix}modal-border-width: #{$modal-content-border-width};
+    --#{$prefix}modal-border-radius: #{$modal-content-border-radius};
+    --#{$prefix}modal-box-shadow: #{$modal-content-box-shadow-xs};
+    --#{$prefix}modal-inner-border-radius: #{$modal-content-inner-border-radius};
+    --#{$prefix}modal-header-padding-x: #{$modal-header-padding-x};
+    --#{$prefix}modal-header-padding-y: #{$modal-header-padding-y};
+    --#{$prefix}modal-header-padding: #{$modal-header-padding};
+    --#{$prefix}modal-header-border-color: #{$modal-header-border-color};
+    --#{$prefix}modal-header-border-width: #{$modal-header-border-width};
+    --#{$prefix}modal-title-line-height: #{$modal-title-line-height};
+    --#{$prefix}modal-footer-gap: #{$modal-footer-margin-between};
+    --#{$prefix}modal-footer-bg: #{$modal-footer-bg};
+    --#{$prefix}modal-footer-border-color: #{$modal-footer-border-color};
+    --#{$prefix}modal-footer-border-width: #{$modal-footer-border-width};
+  }
+
+  // Reboot gives every <p>, heading and list a bottom margin; the React pages
+  // space their content with layout classes instead, so start from zero.
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  ul,
+  ol,
+  dl,
+  figure {
+    margin: 0;
+  }
+  ul,
+  ol {
+    padding-left: 0;
+    list-style: none;
+  }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  label {
+    display: block;
+  }
+}

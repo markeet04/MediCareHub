@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+*.tsbuildinfo
+apps/api/storage/
+
+# Legacy Blazor export: contains password hashes and patient data
+apps/api/scripts/legacy/data/

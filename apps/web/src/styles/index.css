@@ -1,0 +1,125 @@
+/*
+ * Cascade order: Tailwind's reset, then Bootstrap (reboot + components, see
+ * bootstrap.scss), then Tailwind utilities — so Bootstrap gives components the
+ * MediCare-Hub look and layout utilities on the same element still win.
+ */
+@layer theme, base, bootstrap, components, utilities;
+@import 'tailwindcss';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/*
+ * Tokens mirror the Blazor app's Bootstrap palette. `--portal` is the role's
+ * sidebar colour (admin blue, doctor/lab teal, reception steel blue…), set on
+ * <html> by the app shell — the equivalent of each Blazor layout overriding
+ * --bs-primary.
+ */
+@theme {
+  /* The Blazor layouts name Inter but never load it, so it renders in Segoe UI. */
+  --font-sans: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-canvas: #f8f9fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f9fa;
+  --color-border: #dee2e6;
+  --color-border-strong: #ced4da;
+
+  --color-ink: #212529;
+  --color-ink-muted: #6c757d;
+  --color-ink-subtle: #adb5bd;
+
+  --color-primary: var(--portal, #3f6ad8);
+  --color-primary-hover: color-mix(in srgb, var(--portal, #3f6ad8) 85%, black);
+  --color-primary-soft: color-mix(in srgb, var(--portal, #3f6ad8) 10%, white);
+  --color-primary-ink: color-mix(in srgb, var(--portal, #3f6ad8) 80%, black);
+
+  --color-brand: #1e88e5;
+
+  --color-sidebar: var(--portal, #3f6ad8);
+  --color-sidebar-ink: #ffffff;
+
+  --color-success: #198754;
+  --color-success-soft: #d1e7dd;
+  --color-warning: #b58105;
+  --color-warning-soft: #fff3cd;
+  --color-danger: #dc3545;
+  --color-danger-soft: #f8d7da;
+  --color-info: #087990;
+  --color-info-soft: #cff4fc;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --shadow-pop: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* Primary buttons in the portal colour, like btn-primary / btn-teal in each Blazor layout. */
+  .btn-portal {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--portal, #3f6ad8);
+    --bs-btn-border-color: var(--portal, #3f6ad8);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: color-mix(in srgb, var(--portal, #3f6ad8) 85%, black);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--portal, #3f6ad8) 85%, black);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: color-mix(in srgb, var(--portal, #3f6ad8) 78%, black);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--portal, #3f6ad8) 78%, black);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--portal, #3f6ad8);
+    --bs-btn-disabled-border-color: var(--portal, #3f6ad8);
+    --bs-btn-focus-shadow-rgb: 63, 106, 216;
+  }
+
+  /* Layout behaviours from the Blazor <style> blocks. */
+  .card-hover {
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  }
+  .btn:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  .btn {
+    transition: all 0.2s;
+  }
+  /* A table that starts or ends a card follows the card's rounded corners. */
+  .card > .table-responsive:first-child {
+    border-top-left-radius: var(--bs-card-inner-border-radius);
+    border-top-right-radius: var(--bs-card-inner-border-radius);
+  }
+  .card > .table-responsive:last-child {
+    border-bottom-left-radius: var(--bs-card-inner-border-radius);
+    border-bottom-right-radius: var(--bs-card-inner-border-radius);
+  }
+  .sidebar-link {
+    transition: all 0.2s;
+  }
+  .sidebar-link:not(.active):hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

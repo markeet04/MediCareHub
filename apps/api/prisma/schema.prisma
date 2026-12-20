@@ -1,0 +1,1197 @@
+// Hospital patient-communication platform — PostgreSQL schema.
+// Conventions: snake_case tables/columns, timestamptz everywhere, enums mirror @hp/shared.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── enums ─────────────────────────────
+
+enum Role {
+  ADMIN
+  MANAGER
+  RECEPTIONIST
+  NURSE
+  DOCTOR
+  LAB_TECH
+  PHARMACIST
+}
+
+enum PasswordAlgo {
+  ARGON2ID
+  /// Unsalted SHA-256 (base64) imported from the legacy Blazor HMS; upgraded on next login.
+  SHA256_LEGACY
+}
+
+enum SessionStatus {
+  SCHEDULED
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+enum TokenStatus {
+  BOOKED
+  WAITING
+  CALLED
+  IN_CONSULT
+  DONE
+  NO_SHOW
+  CANCELLED
+}
+
+enum BookingChannel {
+  RECEPTION
+  PHONE
+  WHATSAPP
+  WALK_IN
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum PatientSource {
+  LOCAL
+  HMIS
+  /// Imported from the legacy Blazor HMS (externalRef = its UserId).
+  LEGACY
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+}
+
+enum AttendantUpdateType {
+  IN_THEATRE
+  OUT_OF_THEATRE
+  DELIVERED
+  MEDICINE_NEEDED
+  READY_FOR_DISCHARGE
+  CALL_ATTENDANT
+  CUSTOM
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum ComplaintEventType {
+  CREATED
+  ASSIGNED
+  STATUS_CHANGED
+  NOTE
+  ESCALATED
+  RESOLVED
+}
+
+enum QrLocationType {
+  WAITING_AREA
+  WARD
+  WASHROOM
+  OTHER
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
+enum MessageProvider {
+  SIMULATOR
+  WHATSAPP
+}
+
+enum LabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  REPORT_READY
+  REVIEWED
+  CANCELLED
+}
+
+enum ServiceCategory {
+  CLINIC
+  DIAGNOSTIC
+  EMERGENCY
+  BLOOD_BANK
+  DIALYSIS
+  PHARMACY
+  OTHER
+}
+
+enum HealthCardType {
+  NONE
+  SEHAT_PUNJAB
+  SEHAT_KPK
+}
+
+enum EligibilityStatus {
+  UNKNOWN
+  ELIGIBLE
+  NOT_ELIGIBLE
+}
+
+enum ClaimStatus {
+  OPEN
+  DOCUMENTS_PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum VisitorPassStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum GateDirection {
+  IN
+  OUT
+}
+
+enum GateResult {
+  ALLOWED
+  DENIED
+  PENDING_APPROVAL
+  EXCEPTION_APPROVED
+  EXCEPTION_REJECTED
+}
+
+enum ProcedureType {
+  NORMAL_DELIVERY
+  C_SECTION
+  PROCEDURE
+}
+
+enum BillStatus {
+  OPEN
+  FINALIZED
+}
+
+enum BillItemCategory {
+  PACKAGE
+  CONSULTANT_FEE
+  MEDICINE
+  TEST
+  ROOM
+  OTHER
+}
+
+enum PrescriptionStatus {
+  ISSUED
+  PARTIAL
+  DISPENSED
+}
+
+enum StockReason {
+  RESTOCK
+  DISPENSE
+  ADJUST
+}
+
+enum FaultCategory {
+  WATER
+  ELECTRICAL
+  FAN_AC
+  CLEANLINESS
+  PLUMBING
+  FURNITURE
+  OTHER
+}
+
+enum FaultStatus {
+  OPEN
+  IN_PROGRESS
+  FIXED
+}
+
+// ───────────────────────────── staff & auth ─────────────────────────────
+
+model User {
+  id                 Int          @id @default(autoincrement())
+  username           String       @unique
+  fullName           String       @map("full_name")
+  phone              String?
+  passwordHash       String       @map("password_hash")
+  passwordAlgo       PasswordAlgo @default(ARGON2ID) @map("password_algo")
+  role               Role
+  isActive           Boolean      @default(true) @map("is_active")
+  mustChangePassword Boolean      @default(true) @map("must_change_password")
+  departmentId       Int?         @map("department_id")
+  /// UserId in the legacy Blazor HMS, for re-runnable imports.
+  legacyId           Int?         @unique @map("legacy_id")
+  lastLoginAt        DateTime?    @map("last_login_at") @db.Timestamptz(3)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department         Department?       @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  headOf             Department[]      @relation("DepartmentHead")
+  doctorProfile      DoctorProfile?
+  refreshTokens      RefreshToken[]
+  schedules          DoctorSchedule[]
+  sessions           ClinicSession[]   @relation("SessionDoctor")
+  tokensIssued       QueueToken[]      @relation("TokenIssuedBy")
+  admissionsCreated  Admission[]       @relation("AdmittedBy")
+  attendantUpdates   AttendantUpdate[]
+  complaintsAssigned Complaint[]       @relation("ComplaintAssignee")
+  complaintEvents    ComplaintEvent[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  labOrdersOrdered   LabOrder[]        @relation("LabOrderedBy")
+  labOrdersAssigned  LabOrder[]        @relation("LabAssignedTo")
+  labReports         LabOrder[]        @relation("LabReportedBy")
+  referrals          Referral[]
+  feedbackReceived   Feedback[]        @relation("FeedbackDoctor")
+  feedbackHandled    Feedback[]        @relation("FeedbackHandler")
+  passesIssued       VisitorPass[]
+  gateEventsGuard    GateEvent[]       @relation("GateGuard")
+  gateEventsApproved GateEvent[]       @relation("GateApprover")
+  claimsCreated      HealthClaim[]
+  proceduresDone     Procedure[]       @relation("ProcedureConsultant")
+  attendanceLogged   Procedure[]       @relation("ProcedureAttendanceBy")
+  billItemsAdded     BillItem[]
+  prescriptions      Prescription[]    @relation("PrescribedBy")
+  dispensed          Prescription[]    @relation("DispensedBy")
+  stockMovements     StockMovement[]
+  faultsAssigned     FaultTicket[]     @relation("FaultAssignee")
+  dutyFor            Department[]      @relation("DepartmentDuty")
+  labOrdersClaimed   LabOrder[]        @relation("LabClaimedBy")
+  encounters         Encounter[]
+  doctorNotes        DoctorNote[]
+  reportsCreated     Report[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model DoctorProfile {
+  userId            Int      @id @map("user_id")
+  specialty         String
+  qualifications    String?
+  consultationFee   Decimal? @map("consultation_fee") @db.Decimal(10, 2)
+  /// Rolling average of real consultation durations, learned from completed tokens.
+  avgConsultSeconds Int?     @map("avg_consult_seconds")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_profiles")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    Int       @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  userAgent String?   @map("user_agent")
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ───────────────────────────── departments & scheduling ─────────────────────────────
+
+model Department {
+  id                    Int      @id @default(autoincrement())
+  name                  String   @unique
+  code                  String   @unique
+  block                 String?
+  floor                 String?
+  room                  String?
+  directions            String?
+  headUserId            Int?     @map("head_user_id")
+  /// Secret used by the waiting-room TV screen (no staff login on the TV).
+  displayKey            String   @unique @map("display_key")
+  /// Doctor who takes over patients when a consultant leaves with results pending.
+  onDutyDoctorId        Int?     @map("on_duty_doctor_id")
+  /// Visiting hours (minutes after midnight, hospital time); null = no time restriction.
+  visitingStartMinute   Int?     @map("visiting_start_minute") @db.SmallInt
+  visitingEndMinute     Int?     @map("visiting_end_minute") @db.SmallInt
+  maxVisitorsPerPatient Int      @default(2) @map("max_visitors_per_patient") @db.SmallInt
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  head         User?            @relation("DepartmentHead", fields: [headUserId], references: [id], onDelete: SetNull)
+  members      User[]           @relation("DepartmentMembers")
+  schedules    DoctorSchedule[]
+  sessions     ClinicSession[]
+  admissions   Admission[]
+  qrLocations  QrLocation[]
+  complaints   Complaint[]
+  onDutyDoctor User?            @relation("DepartmentDuty", fields: [onDutyDoctorId], references: [id], onDelete: SetNull)
+  referrals    Referral[]
+  services     ServiceItem[]
+  packages     CarePackage[]
+
+  @@map("departments")
+}
+
+model DoctorSchedule {
+  id           Int      @id @default(autoincrement())
+  doctorId     Int      @map("doctor_id")
+  departmentId Int      @map("department_id")
+  /// 0 = Sunday … 6 = Saturday
+  weekday      Int      @db.SmallInt
+  /// Minutes after midnight, hospital time zone.
+  startMinute  Int      @map("start_minute") @db.SmallInt
+  endMinute    Int      @map("end_minute") @db.SmallInt
+  room         String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor     User            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  sessions   ClinicSession[]
+
+  @@index([weekday, isActive])
+  @@map("doctor_schedules")
+}
+
+/// One clinic sitting of one doctor on one date — the thing the "Arrived" button acts on.
+model ClinicSession {
+  id                  Int           @id @default(autoincrement())
+  doctorId            Int           @map("doctor_id")
+  departmentId        Int           @map("department_id")
+  scheduleId          Int?          @map("schedule_id")
+  date                DateTime      @db.Date
+  scheduledStart      DateTime      @map("scheduled_start") @db.Timestamptz(3)
+  scheduledEnd        DateTime      @map("scheduled_end") @db.Timestamptz(3)
+  room                String?
+  status              SessionStatus @default(SCHEDULED)
+  arrivedAt           DateTime?     @map("arrived_at") @db.Timestamptz(3)
+  arrivedById         Int?          @map("arrived_by_id")
+  leftAt              DateTime?     @map("left_at") @db.Timestamptz(3)
+  lateNotifiedAt      DateTime?     @map("late_notified_at") @db.Timestamptz(3)
+  longDelayNotifiedAt DateTime?     @map("long_delay_notified_at") @db.Timestamptz(3)
+  /// Next token number to hand out; incremented atomically.
+  nextTokenNo         Int           @default(1) @map("next_token_no")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor     User            @relation("SessionDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  schedule   DoctorSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  tokens     QueueToken[]
+
+  @@unique([doctorId, scheduledStart])
+  @@index([date, departmentId])
+  @@map("clinic_sessions")
+}
+
+model QueueToken {
+  id                  Int            @id @default(autoincrement())
+  sessionId           Int            @map("session_id")
+  patientId           Int            @map("patient_id")
+  tokenNo             Int            @map("token_no")
+  status              TokenStatus
+  channel             BookingChannel
+  reason              String?
+  issuedById          Int?           @map("issued_by_id")
+  checkedInAt         DateTime?      @map("checked_in_at") @db.Timestamptz(3)
+  calledAt            DateTime?      @map("called_at") @db.Timestamptz(3)
+  consultStartedAt    DateTime?      @map("consult_started_at") @db.Timestamptz(3)
+  consultEndedAt      DateTime?      @map("consult_ended_at") @db.Timestamptz(3)
+  nearTurnNotifiedAt  DateTime?      @map("near_turn_notified_at") @db.Timestamptz(3)
+  feeAmount           Decimal?       @map("fee_amount") @db.Decimal(10, 2)
+  feeCollectedAt      DateTime?      @map("fee_collected_at") @db.Timestamptz(3)
+  /// Free reschedule granted because of a long doctor delay.
+  feeWaived           Boolean        @default(false) @map("fee_waived")
+  rescheduledFromId   Int?           @unique @map("rescheduled_from_id")
+  /// AppointmentId in the legacy Blazor HMS.
+  legacyAppointmentId Int?           @unique @map("legacy_appointment_id")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  session         ClinicSession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  patient         Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  issuedBy        User?          @relation("TokenIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  rescheduledFrom QueueToken?    @relation("TokenReschedule", fields: [rescheduledFromId], references: [id], onDelete: SetNull)
+  rescheduledTo   QueueToken?    @relation("TokenReschedule")
+  labOrders       LabOrder[]
+  referrals       Referral[]
+  feedback        Feedback?
+  prescriptions   Prescription[]
+  encounters      Encounter[]
+  doctorNotes     DoctorNote[]
+
+  @@unique([sessionId, tokenNo])
+  @@index([sessionId, status])
+  @@index([patientId])
+  @@map("queue_tokens")
+}
+
+// ───────────────────────────── patients ─────────────────────────────
+
+/// Patients are contacts, not login users. Keyed on phone (+ optional CNIC); `externalRef` links to the HMIS when integrated.
+model Patient {
+  id                   Int               @id @default(autoincrement())
+  fullName             String            @map("full_name")
+  phone                String
+  cnic                 String?           @unique
+  gender               Gender?
+  dateOfBirth          DateTime?         @map("date_of_birth") @db.Date
+  address              String?
+  bloodGroup           String?           @map("blood_group")
+  whatsappOptIn        Boolean           @default(false) @map("whatsapp_opt_in")
+  optInAt              DateTime?         @map("opt_in_at") @db.Timestamptz(3)
+  source               PatientSource     @default(LOCAL)
+  externalRef          String?           @map("external_ref")
+  healthCard           HealthCardType    @default(NONE) @map("health_card")
+  healthCardNumber     String?           @map("health_card_number")
+  eligibility          EligibilityStatus @default(UNKNOWN)
+  eligibilityNote      String?           @map("eligibility_note")
+  eligibilityCheckedAt DateTime?         @map("eligibility_checked_at") @db.Timestamptz(3)
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tokens        QueueToken[]
+  admissions    Admission[]
+  labOrders     LabOrder[]
+  referrals     Referral[]
+  feedback      Feedback[]
+  claims        HealthClaim[]
+  prescriptions Prescription[]
+  encounters    Encounter[]
+  doctorNotes   DoctorNote[]
+
+  @@unique([source, externalRef])
+  @@index([phone])
+  @@map("patients")
+}
+
+// ───────────────────────────── admissions & attendants ─────────────────────────────
+
+model Admission {
+  id                Int             @id @default(autoincrement())
+  patientId         Int             @map("patient_id")
+  departmentId      Int             @map("department_id")
+  ward              String
+  bed               String?
+  status            AdmissionStatus @default(ADMITTED)
+  admittedAt        DateTime        @default(now()) @map("admitted_at") @db.Timestamptz(3)
+  admittedById      Int             @map("admitted_by_id")
+  dischargedAt      DateTime?       @map("discharged_at") @db.Timestamptz(3)
+  attendantName     String          @map("attendant_name")
+  attendantPhone    String          @map("attendant_phone")
+  attendantRelation String?         @map("attendant_relation")
+  attendantOptIn    Boolean         @default(false) @map("attendant_opt_in")
+  packageId         Int?            @map("package_id")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  department    Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  admittedBy    User              @relation("AdmittedBy", fields: [admittedById], references: [id], onDelete: Restrict)
+  package       CarePackage?      @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  updates       AttendantUpdate[]
+  passes        VisitorPass[]
+  gateEvents    GateEvent[]
+  claim         HealthClaim?
+  procedures    Procedure[]
+  bill          Bill?
+  labOrders     LabOrder[]
+  prescriptions Prescription[]
+
+  @@index([status, departmentId])
+  @@map("admissions")
+}
+
+model AttendantUpdate {
+  id          Int                 @id @default(autoincrement())
+  admissionId Int                 @map("admission_id")
+  type        AttendantUpdateType
+  text        String
+  sentById    Int                 @map("sent_by_id")
+  messageId   Int?                @unique @map("message_id")
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admission Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  sentBy    User      @relation(fields: [sentById], references: [id], onDelete: Restrict)
+  message   Message?  @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([admissionId, createdAt])
+  @@map("attendant_updates")
+}
+
+// ───────────────────────────── complaints ─────────────────────────────
+
+model QrLocation {
+  id           Int            @id @default(autoincrement())
+  code         String         @unique
+  label        String
+  type         QrLocationType
+  departmentId Int?           @map("department_id")
+  isActive     Boolean        @default(true) @map("is_active")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  complaints Complaint[]
+  faults     FaultTicket[]
+
+  @@map("qr_locations")
+}
+
+model Complaint {
+  id           Int             @id @default(autoincrement())
+  ticketNo     String          @unique @map("ticket_no")
+  description  String
+  phone        String?
+  staffNamed   String?         @map("staff_named")
+  status       ComplaintStatus @default(OPEN)
+  departmentId Int?            @map("department_id")
+  qrLocationId Int?            @map("qr_location_id")
+  assigneeId   Int?            @map("assignee_id")
+  createdById  Int?            @map("created_by_id")
+  dueAt        DateTime        @map("due_at") @db.Timestamptz(3)
+  escalatedAt  DateTime?       @map("escalated_at") @db.Timestamptz(3)
+  resolution   String?
+  resolvedAt   DateTime?       @map("resolved_at") @db.Timestamptz(3)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  qrLocation QrLocation?      @relation(fields: [qrLocationId], references: [id], onDelete: SetNull)
+  assignee   User?            @relation("ComplaintAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  events     ComplaintEvent[]
+
+  @@index([status, dueAt])
+  @@index([departmentId, createdAt])
+  @@map("complaints")
+}
+
+model ComplaintEvent {
+  id          Int                @id @default(autoincrement())
+  complaintId Int                @map("complaint_id")
+  type        ComplaintEventType
+  note        String?
+  actorId     Int?               @map("actor_id")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_events")
+}
+
+// ───────────────────────────── messaging (outbox) ─────────────────────────────
+
+model Message {
+  id                Int             @id @default(autoincrement())
+  provider          MessageProvider
+  toPhone           String          @map("to_phone")
+  recipientName     String?         @map("recipient_name")
+  /// MessageTemplateKey from @hp/shared
+  template          String
+  variables         Json
+  body              String
+  status            MessageStatus   @default(QUEUED)
+  providerMessageId String?         @unique @map("provider_message_id")
+  attempts          Int             @default(0)
+  error             String?
+  entityType        String?         @map("entity_type")
+  entityId          Int?            @map("entity_id")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt            DateTime?       @map("sent_at") @db.Timestamptz(3)
+  deliveredAt       DateTime?       @map("delivered_at") @db.Timestamptz(3)
+  readAt            DateTime?       @map("read_at") @db.Timestamptz(3)
+
+  attendantUpdate AttendantUpdate?
+
+  @@index([toPhone, createdAt])
+  @@index([entityType, entityId])
+  @@index([status, createdAt])
+  @@map("messages")
+}
+
+// ───────────────────────────── system ─────────────────────────────
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  legacyId  Int?      @unique @map("legacy_id")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model Setting {
+  key         String   @id
+  value       Json
+  updatedById Int?     @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+}
+
+/// Atomic counters for human-readable numbers (e.g. complaint tickets per year).
+model Counter {
+  key   String @id
+  value Int    @default(0)
+
+  @@map("counters")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?     @map("actor_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   Int?     @map("entity_id")
+  meta       Json?
+  ip         String?
+  legacyId   Int?     @unique @map("legacy_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ───────────────────────────── labs & referrals (pain points 2, 8) ─────────────────────────────
+
+model LabOrder {
+  id                Int            @id @default(autoincrement())
+  patientId         Int            @map("patient_id")
+  tokenId           Int?           @map("token_id")
+  admissionId       Int?           @map("admission_id")
+  orderedById       Int            @map("ordered_by_id")
+  /// Doctor who will review the result; changes when a doctor leaves and patients are reassigned.
+  assignedDoctorId  Int            @map("assigned_doctor_id")
+  testName          String         @map("test_name")
+  notes             String?
+  status            LabOrderStatus @default(ORDERED)
+  sampleCollectedAt DateTime?      @map("sample_collected_at") @db.Timestamptz(3)
+  resultText        String?        @map("result_text")
+  reportFileKey     String?        @map("report_file_key")
+  reportFileName    String?        @map("report_file_name")
+  reportMime        String?        @map("report_mime")
+  /// Unguessable token for the patient's report link.
+  reportToken       String?        @unique @map("report_token")
+  reportReadyAt     DateTime?      @map("report_ready_at") @db.Timestamptz(3)
+  reportedById      Int?           @map("reported_by_id")
+  reviewedAt        DateTime?      @map("reviewed_at") @db.Timestamptz(3)
+  reassignedAt      DateTime?      @map("reassigned_at") @db.Timestamptz(3)
+  reassignedFromId  Int?           @map("reassigned_from_id")
+  /// Lab technician who took the order (the worklist's "claim").
+  claimedById       Int?           @map("claimed_by_id")
+  claimedAt         DateTime?      @map("claimed_at") @db.Timestamptz(3)
+  legacyId          Int?           @unique @map("legacy_id")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  claimedBy      User?       @relation("LabClaimedBy", fields: [claimedById], references: [id], onDelete: SetNull)
+  patient        Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  token          QueueToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  admission      Admission?  @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  orderedBy      User        @relation("LabOrderedBy", fields: [orderedById], references: [id], onDelete: Restrict)
+  assignedDoctor User        @relation("LabAssignedTo", fields: [assignedDoctorId], references: [id], onDelete: Restrict)
+  reportedBy     User?       @relation("LabReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
+
+  @@index([assignedDoctorId, status])
+  @@index([status, createdAt])
+  @@index([patientId])
+  @@map("lab_orders")
+}
+
+model Referral {
+  id               Int      @id @default(autoincrement())
+  patientId        Int      @map("patient_id")
+  tokenId          Int?     @map("token_id")
+  fromDoctorId     Int      @map("from_doctor_id")
+  toDepartmentId   Int?     @map("to_department_id")
+  externalFacility String?  @map("external_facility")
+  reason           String
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  patient      Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  token        QueueToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  fromDoctor   User        @relation(fields: [fromDoctorId], references: [id], onDelete: Restrict)
+  toDepartment Department? @relation(fields: [toDepartmentId], references: [id], onDelete: SetNull)
+
+  @@index([fromDoctorId, createdAt])
+  @@map("referrals")
+}
+
+// ───────────────────────────── information & self-service (pain points 3, 4) ─────────────────────────────
+
+model ServiceItem {
+  id           Int             @id @default(autoincrement())
+  name         String
+  category     ServiceCategory
+  departmentId Int?            @map("department_id")
+  description  String?
+  location     String?
+  timings      String?
+  fee          Decimal?        @db.Decimal(10, 2)
+  phone        String?
+  keywords     String?
+  sortOrder    Int             @default(0) @map("sort_order")
+  isActive     Boolean         @default(true) @map("is_active")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@map("service_items")
+}
+
+/// Admin-managed answers for the WhatsApp menu and reception (e.g. Sehat card, visiting rules).
+model InfoTopic {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  title     String
+  body      String
+  isActive  Boolean  @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("info_topics")
+}
+
+/// WhatsApp self-service conversation state per phone number.
+model Conversation {
+  phone         String   @id
+  state         String   @default("MENU")
+  context       Json     @default("{}")
+  lastInboundAt DateTime @map("last_inbound_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("conversations")
+}
+
+model InboundMessage {
+  id                Int      @id @default(autoincrement())
+  phone             String
+  body              String
+  providerMessageId String?  @unique @map("provider_message_id")
+  receivedAt        DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([phone, receivedAt])
+  @@map("inbound_messages")
+}
+
+// ───────────────────────────── feedback & reviews (pain point 6) ─────────────────────────────
+
+model Feedback {
+  id              Int       @id @default(autoincrement())
+  tokenId         Int       @unique @map("token_id")
+  patientId       Int       @map("patient_id")
+  doctorId        Int       @map("doctor_id")
+  rating          Int?      @db.SmallInt
+  comment         String?
+  requestedAt     DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  respondedAt     DateTime? @map("responded_at") @db.Timestamptz(3)
+  reviewInvitedAt DateTime? @map("review_invited_at") @db.Timestamptz(3)
+  flaggedAt       DateTime? @map("flagged_at") @db.Timestamptz(3)
+  handledById     Int?      @map("handled_by_id")
+  handledAt       DateTime? @map("handled_at") @db.Timestamptz(3)
+  handlingNote    String?   @map("handling_note")
+
+  token     QueueToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    User       @relation("FeedbackDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  handledBy User?      @relation("FeedbackHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([flaggedAt, handledAt])
+  @@index([doctorId, respondedAt])
+  @@map("feedback")
+}
+
+// ───────────────────────────── visitors & gate (pain point 5) ─────────────────────────────
+
+model VisitorPass {
+  id           Int               @id @default(autoincrement())
+  code         String            @unique
+  admissionId  Int               @map("admission_id")
+  visitorName  String            @map("visitor_name")
+  visitorPhone String            @map("visitor_phone")
+  visitorCnic  String?           @map("visitor_cnic")
+  relation     String?
+  validUntil   DateTime          @map("valid_until") @db.Timestamptz(3)
+  status       VisitorPassStatus @default(ACTIVE)
+  issuedById   Int               @map("issued_by_id")
+  revokedAt    DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admission Admission   @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  issuedBy  User        @relation(fields: [issuedById], references: [id], onDelete: Restrict)
+  events    GateEvent[]
+
+  @@index([admissionId])
+  @@map("visitor_passes")
+}
+
+model GateEvent {
+  id          Int           @id @default(autoincrement())
+  passId      Int?          @map("pass_id")
+  admissionId Int?          @map("admission_id")
+  direction   GateDirection
+  result      GateResult
+  /// Which rule decided the outcome, e.g. "within-visiting-hours", "outside-visiting-hours", "max-visitors".
+  rule        String
+  reason      String?
+  guardId     Int           @map("guard_id")
+  approverId  Int?          @map("approver_id")
+  decidedAt   DateTime?     @map("decided_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  pass      VisitorPass? @relation(fields: [passId], references: [id], onDelete: SetNull)
+  admission Admission?   @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  guard     User         @relation("GateGuard", fields: [guardId], references: [id], onDelete: Restrict)
+  approver  User?        @relation("GateApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@index([result, createdAt])
+  @@index([admissionId, createdAt])
+  @@map("gate_events")
+}
+
+// ───────────────────────────── health-card claims (pain point 7) ─────────────────────────────
+
+model HealthClaim {
+  id          Int            @id @default(autoincrement())
+  admissionId Int            @unique @map("admission_id")
+  patientId   Int            @map("patient_id")
+  cardType    HealthCardType @map("card_type")
+  claimNumber String?        @map("claim_number")
+  status      ClaimStatus    @default(OPEN)
+  amount      Decimal?       @db.Decimal(12, 2)
+  createdById Int            @map("created_by_id")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  admission Admission            @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  patient   Patient              @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  deadlines ClaimDeadline[]
+  checklist ClaimChecklistItem[]
+
+  @@index([status])
+  @@map("health_claims")
+}
+
+model ClaimDeadline {
+  id                Int       @id @default(autoincrement())
+  claimId           Int       @map("claim_id")
+  title             String
+  dueAt             DateTime  @map("due_at") @db.Timestamptz(3)
+  remindBeforeHours Int       @default(24) @map("remind_before_hours")
+  remindedAt        DateTime? @map("reminded_at") @db.Timestamptz(3)
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz(3)
+
+  claim HealthClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([dueAt, completedAt])
+  @@map("claim_deadlines")
+}
+
+model ClaimChecklistItem {
+  id        Int       @id @default(autoincrement())
+  claimId   Int       @map("claim_id")
+  label     String
+  sortOrder Int       @default(0) @map("sort_order")
+  doneAt    DateTime? @map("done_at") @db.Timestamptz(3)
+
+  claim HealthClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("claim_checklist_items")
+}
+
+// ───────────────────────────── packages & billing (pain point 8) ─────────────────────────────
+
+model CarePackage {
+  id           Int      @id @default(autoincrement())
+  name         String
+  departmentId Int?     @map("department_id")
+  price        Decimal  @db.Decimal(12, 2)
+  inclusions   String[]
+  exclusions   String[]
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  admissions Admission[]
+
+  @@map("care_packages")
+}
+
+/// A delivery or procedure; its consultant fee may only be billed once the consultant's attendance is logged.
+model Procedure {
+  id                   Int           @id @default(autoincrement())
+  admissionId          Int           @map("admission_id")
+  type                 ProcedureType
+  description          String?
+  consultantId         Int           @map("consultant_id")
+  performedAt          DateTime      @default(now()) @map("performed_at") @db.Timestamptz(3)
+  attendanceLoggedAt   DateTime?     @map("attendance_logged_at") @db.Timestamptz(3)
+  attendanceLoggedById Int?          @map("attendance_logged_by_id")
+
+  admission          Admission  @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  consultant         User       @relation("ProcedureConsultant", fields: [consultantId], references: [id], onDelete: Restrict)
+  attendanceLoggedBy User?      @relation("ProcedureAttendanceBy", fields: [attendanceLoggedById], references: [id], onDelete: SetNull)
+  billItems          BillItem[]
+
+  @@map("procedures")
+}
+
+model Bill {
+  id          Int        @id @default(autoincrement())
+  admissionId Int        @unique @map("admission_id")
+  status      BillStatus @default(OPEN)
+  viewToken   String     @unique @map("view_token")
+  finalizedAt DateTime?  @map("finalized_at") @db.Timestamptz(3)
+  sentAt      DateTime?  @map("sent_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admission Admission  @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  items     BillItem[]
+
+  @@map("bills")
+}
+
+model BillItem {
+  id          Int              @id @default(autoincrement())
+  billId      Int              @map("bill_id")
+  category    BillItemCategory
+  description String
+  quantity    Int              @default(1)
+  unitPrice   Decimal          @map("unit_price") @db.Decimal(12, 2)
+  procedureId Int?             @map("procedure_id")
+  addedById   Int              @map("added_by_id")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  bill      Bill       @relation(fields: [billId], references: [id], onDelete: Cascade)
+  procedure Procedure? @relation(fields: [procedureId], references: [id], onDelete: SetNull)
+  addedBy   User       @relation(fields: [addedById], references: [id], onDelete: Restrict)
+
+  @@map("bill_items")
+}
+
+// ───────────────────────────── pharmacy (pain point 9) ─────────────────────────────
+
+model Medicine {
+  id                 Int       @id @default(autoincrement())
+  name               String    @unique
+  generic            String
+  form               String
+  strength           String?
+  stock              Int       @default(0)
+  reorderLevel       Int       @default(20) @map("reorder_level")
+  unitPrice          Decimal?  @map("unit_price") @db.Decimal(10, 2)
+  isActive           Boolean   @default(true) @map("is_active")
+  lowStockNotifiedAt DateTime? @map("low_stock_notified_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items     PrescriptionItem[]
+  movements StockMovement[]
+
+  @@index([generic])
+  @@map("medicines")
+}
+
+model Prescription {
+  id            Int                @id @default(autoincrement())
+  patientId     Int                @map("patient_id")
+  tokenId       Int?               @map("token_id")
+  admissionId   Int?               @map("admission_id")
+  doctorId      Int                @map("doctor_id")
+  status        PrescriptionStatus @default(ISSUED)
+  notes         String?
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  dispensedAt   DateTime?          @map("dispensed_at") @db.Timestamptz(3)
+  dispensedById Int?               @map("dispensed_by_id")
+
+  patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  token       QueueToken?        @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  admission   Admission?         @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  doctor      User               @relation("PrescribedBy", fields: [doctorId], references: [id], onDelete: Restrict)
+  dispensedBy User?              @relation("DispensedBy", fields: [dispensedById], references: [id], onDelete: SetNull)
+  items       PrescriptionItem[]
+
+  @@index([status, createdAt])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id                   Int     @id @default(autoincrement())
+  prescriptionId       Int     @map("prescription_id")
+  medicineId           Int?    @map("medicine_id")
+  medicineName         String  @map("medicine_name")
+  dose                 String
+  quantity             Int
+  /// Stock situation shown to the doctor at the moment of prescribing.
+  inStockAtPrescribing Boolean @map("in_stock_at_prescribing")
+  dispensedQty         Int     @default(0) @map("dispensed_qty")
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medicine     Medicine?    @relation(fields: [medicineId], references: [id], onDelete: SetNull)
+
+  @@map("prescription_items")
+}
+
+model StockMovement {
+  id         Int         @id @default(autoincrement())
+  medicineId Int         @map("medicine_id")
+  change     Int
+  reason     StockReason
+  refId      Int?        @map("ref_id")
+  byId       Int         @map("by_id")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  by       User     @relation(fields: [byId], references: [id], onDelete: Restrict)
+
+  @@index([medicineId, createdAt])
+  @@map("stock_movements")
+}
+
+// ───────────────────────────── maintenance (pain point 10) ─────────────────────────────
+
+model FaultTicket {
+  id           Int           @id @default(autoincrement())
+  ticketNo     String        @unique @map("ticket_no")
+  qrLocationId Int?          @map("qr_location_id")
+  category     FaultCategory
+  description  String?
+  phone        String?
+  status       FaultStatus   @default(OPEN)
+  assigneeId   Int?          @map("assignee_id")
+  dueAt        DateTime      @map("due_at") @db.Timestamptz(3)
+  startedAt    DateTime?     @map("started_at") @db.Timestamptz(3)
+  fixedAt      DateTime?     @map("fixed_at") @db.Timestamptz(3)
+  fixNote      String?       @map("fix_note")
+  escalatedAt  DateTime?     @map("escalated_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  qrLocation QrLocation? @relation(fields: [qrLocationId], references: [id], onDelete: SetNull)
+  assignee   User?       @relation("FaultAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([status, dueAt])
+  @@map("fault_tickets")
+}
+
+// ═════════════════════════════ clinical record & reports (carried over from the Blazor HMS) ═════════════════════════════
+
+/// One medical-history entry: symptoms, vitals, notes and the risk factors the
+/// risk calculators read (the Blazor app's PatientHistory).
+model Encounter {
+  id                    Int      @id @default(autoincrement())
+  patientId             Int      @map("patient_id")
+  doctorId              Int      @map("doctor_id")
+  tokenId               Int?     @map("token_id")
+  encounterAt           DateTime @map("encounter_at") @db.Timestamptz(3)
+  symptoms              String?
+  notes                 String?
+  weightKg              Decimal? @map("weight_kg") @db.Decimal(5, 1)
+  heightCm              Decimal? @map("height_cm") @db.Decimal(5, 1)
+  bmi                   Decimal? @db.Decimal(4, 1)
+  pulseBpm              Int?     @map("pulse_bpm") @db.SmallInt
+  bloodPressure         String?  @map("blood_pressure")
+  temperatureC          Decimal? @map("temperature_c") @db.Decimal(4, 1)
+  respiratoryRate       Int?     @map("respiratory_rate") @db.SmallInt
+  oxygenSatPct          Decimal? @map("oxygen_sat_pct") @db.Decimal(4, 1)
+  ethnicity             String?
+  smokingStatus         String?  @map("smoking_status")
+  totalCholesterol      Decimal? @map("total_cholesterol") @db.Decimal(5, 2)
+  hdlCholesterol        Decimal? @map("hdl_cholesterol") @db.Decimal(5, 2)
+  diabetesType          String?  @map("diabetes_type")
+  familyCvdHistory      Boolean? @map("family_cvd_history")
+  onBpMedication        Boolean? @map("on_bp_medication")
+  onStatin              Boolean? @map("on_statin")
+  waistCm               Decimal? @map("waist_cm") @db.Decimal(5, 1)
+  physicalActivity      Boolean? @map("physical_activity")
+  eatsVegetablesDaily   Boolean? @map("eats_vegetables_daily")
+  highBloodGlucoseHx    Boolean? @map("high_blood_glucose_hx")
+  familyDiabetesHistory Boolean? @map("family_diabetes_history")
+  confusion             Boolean?
+  bloodUreaMmolPerL     Decimal? @map("blood_urea_mmol_per_l") @db.Decimal(5, 1)
+  legacyId              Int?     @unique @map("legacy_id")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  User        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  token   QueueToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, encounterAt])
+  @@index([doctorId])
+  @@map("encounters")
+}
+
+/// Free-text clinical note (the Blazor app's "Treatment Plans" / DoctorNotes).
+model DoctorNote {
+  id        Int      @id @default(autoincrement())
+  patientId Int      @map("patient_id")
+  doctorId  Int      @map("doctor_id")
+  tokenId   Int?     @map("token_id")
+  text      String
+  legacyId  Int?     @unique @map("legacy_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  patient Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  User        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  token   QueueToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([doctorId, createdAt])
+  @@index([patientId])
+  @@map("doctor_notes")
+}
+
+enum ReportType {
+  USER_STATISTICS
+  PATIENT_STATISTICS
+  APPOINTMENTS
+  LAB_ORDERS
+}
+
+/// A generated PDF report (the Blazor app's Admin → Reports).
+model Report {
+  id          Int        @id @default(autoincrement())
+  type        ReportType
+  /// Original type label for reports imported from the legacy system ("UserStats"…).
+  label       String?
+  startDate   DateTime?  @map("start_date") @db.Date
+  endDate     DateTime?  @map("end_date") @db.Date
+  fileKey     String?    @map("file_key")
+  createdById Int?       @map("created_by_id")
+  legacyId    Int?       @unique @map("legacy_id")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("reports")
+}

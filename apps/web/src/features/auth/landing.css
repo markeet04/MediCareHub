@@ -1,0 +1,983 @@
+/*
+ * Ported verbatim from the Blazor app (Components/Pages/LandingPage.razor.css).
+ * Selectors are scoped under .mch-landing and keyframes prefixed with mch-,
+ * because Blazor CSS isolation no longer scopes them. Regenerate rather than edit;
+ * additions for the per-role cards live in landing-roles.css.
+ */
+.mch-landing * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.mch-landing .landing-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: auto;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f2 100%);
+    transition: all 0.3s ease;
+}
+.mch-landing .landing-container.dark-mode {
+    background: linear-gradient(135deg, #1a2035 0%, #0f172a 100%);
+    color: #e2e8f0;
+}
+.mch-landing .dark-mode-toggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+.mch-landing .error-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(255, 71, 87, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10000; 
+    transition: opacity 0.3s;
+}
+.mch-landing .error-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+}
+.mch-landing .error-message {
+    background: #fff;
+    color: #ff4757;
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+    padding: 2rem 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    position: relative;
+    z-index: 10001;
+}
+.mch-landing .dark-mode .error-message {
+    background: #1e293b;
+    color: #ff6b81;
+}
+.mch-landing .close-error {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #ff4757;
+    cursor: pointer;
+    z-index: 10002;
+}
+.mch-landing .dark-mode .dark-mode-toggle {
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+}
+.mch-landing .dark-mode-toggle:hover {
+    transform: scale(1.1);
+}
+.mch-landing .dark-mode-toggle svg {
+    stroke: #1E88E5;
+    transition: all 0.3s ease;
+}
+.mch-landing .dark-mode .dark-mode-toggle svg {
+    stroke: #4CC2FF;
+}
+.mch-landing .welcome-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.6s ease-in-out;
+    z-index: 10;
+}
+.mch-landing .welcome-hidden .welcome-screen {
+    transform: translateY(-100%);
+}
+.mch-landing .welcome-content {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 15;
+}
+.mch-landing .welcome-logo {
+    margin-bottom: 1.5rem;
+}
+.mch-landing .welcome-title {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    color: #333;
+    font-weight: 700;
+    transition: color 0.3s ease;
+}
+.mch-landing .dark-mode .welcome-title {
+    color: #fff;
+}
+.mch-landing .highlight {
+    color: #1E88E5;
+}
+.mch-landing .dark-mode .highlight {
+    color: #4CC2FF;
+}
+.mch-landing .welcome-subtitle {
+    font-size: 1.2rem;
+    color: #666;
+    margin-bottom: 2rem;
+    transition: color 0.3s ease;
+}
+.mch-landing .dark-mode .welcome-subtitle {
+    color: #aaa;
+}
+.mch-landing .pulse-animation {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(30, 136, 229, 0.2);
+    position: absolute;
+    z-index: -1;
+    animation: mch-pulse 2s infinite;
+}
+@keyframes mch-pulse {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.7;
+    }
+    70% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+}
+.mch-landing .welcome-button {
+    background-color: #1E88E5;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+.mch-landing .welcome-button:hover {
+    background-color: #1976D2;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+.mch-landing .particles {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    z-index: 5;
+    pointer-events: none;
+}
+.mch-landing .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(30, 136, 229, 0.2);
+    box-shadow: 0 0 10px rgba(30, 136, 229, 0.5);
+    animation: mch-float 2.5s infinite ease-in-out;
+}
+@keyframes mch-float {
+    0%, 100% {
+        transform: translateY(0) translateX(0);
+    }
+    25% {
+        transform: translateY(-200px) translateX(50px);
+    }
+    50% {
+        transform: translateY(-250px) translateX(-50px);
+    }
+    75% {
+        transform: translateY(-15s0px) translateX(80px);
+    }
+}
+.mch-landing .particle-1 { width: 10px; height: 10px; top: 10%; left: 15%; animation-delay: 0s; }
+.mch-landing .particle-2 { width: 15px; height: 15px; top: 20%; left: 80%; animation-delay: 1s; }
+.mch-landing .particle-3 { width: 8px; height: 8px; top: 40%; left: 10%; animation-delay: 2s; }
+.mch-landing .particle-4 { width: 12px; height: 12px; top: 60%; left: 70%; animation-delay: 3s; }
+.mch-landing .particle-5 { width: 18px; height: 18px; top: 80%; left: 30%; animation-delay: 4s; }
+.mch-landing .particle-6 { width: 7px; height: 7px; top: 30%; left: 60%; animation-delay: 5s; }
+.mch-landing .particle-7 { width: 14px; height: 14px; top: 70%; left: 20%; animation-delay: 6s; }
+.mch-landing .particle-8 { width: 10px; height: 10px; top: 20%; left: 30%; animation-delay: 7s; }
+.mch-landing .particle-9 { width: 16px; height: 16px; top: 50%; left: 40%; animation-delay: 8s; }
+.mch-landing .particle-10 { width: 9px; height: 9px; top: 90%; left: 80%; animation-delay: 9s; }
+.mch-landing .particle-11 { width: 20px; height: 20px; top: 40%; left: 90%; animation-delay: 10s; }
+.mch-landing .particle-12 { width: 12px; height: 12px; top: 70%; left: 50%; animation-delay: 11s; }
+.mch-landing .particle-13 { width: 15px; height: 15px; top: 10%; left: 50%; animation-delay: 12s; }
+.mch-landing .particle-14 { width: 8px; height: 8px; top: 60%; left: 10%; animation-delay: 13s; }
+.mch-landing .particle-15 { width: 13px; height: 13px; top: 30%; left: 40%; animation-delay: 14s; }
+.mch-landing .login-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+   
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+    z-index: 5;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+.mch-landing .card-visible {
+    opacity: 1;
+    visibility: visible;
+}
+.mch-landing .light-side {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+}
+.mch-landing .dark-mode .light-side {
+    background-color: rgba(15, 23, 42, 0.4);
+}
+.mch-landing .card-container {
+    position: relative;
+    width: 90%;
+    max-width: 460px;
+    min-height: 480px;
+    
+}
+.mch-landing .auth-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    padding: 2rem;
+    transition: all 0.5s ease-in-out;       
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+}
+.mch-landing .dark-mode .auth-card {
+    background: #1e293b;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+.mch-landing .sign-in-card.slide-in, .mch-landing .sign-up-card.slide-in {
+    opacity: 1;
+    transform: translateX(0);
+    z-index: 2;
+}
+.mch-landing .sign-in-card.slide-out, .mch-landing .sign-up-card.slide-out {
+    opacity: 0;
+    transform: translateX(-100%);
+    z-index: 2;
+    pointer-events: none;
+}
+.mch-landing .card-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+.mch-landing .card-header h2 {
+    font-size: 1.75rem;
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+.mch-landing .dark-mode .card-header h2 {
+    color: #e2e8f0;
+}
+.mch-landing .card-header p {
+    color: #666;
+    font-size: 0.95rem;
+}
+.mch-landing .dark-mode .card-header p {
+    color: #94a3b8;
+}
+.mch-landing .role-selector {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    border-radius: 12px;
+    background-color: #f5f5f5;
+    padding: 0.5rem;
+}
+.mch-landing .dark-mode .role-selector {
+    background-color: #2d3748;
+}
+.mch-landing .role-option {
+    flex: 1;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.mch-landing .role-option.selected {
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.mch-landing .dark-mode .role-option.selected {
+    background-color: #1e293b;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.mch-landing .role-option:hover:not(.selected) {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+.mch-landing .dark-mode .role-option:hover:not(.selected) {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+.mch-landing .role-icon {
+    margin-bottom: 0.5rem;
+    color: #666;
+}
+.mch-landing .dark-mode .role-icon {
+    color: #94a3b8;
+}
+.mch-landing .selected .role-icon {
+    color: #1E88E5;
+}
+.mch-landing .role-option span {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+.mch-landing .form-group {
+    margin-bottom: 1.25rem;
+}
+.mch-landing .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.mch-landing .dark-mode .input-wrapper {
+    border-color: #334155;
+    background-color: #1e293b;
+}
+.mch-landing .input-wrapper svg {
+    margin-left: 12px;
+}
+.mch-landing .input-wrapper input {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    outline: none;
+    font-size: 0.95rem;
+    background: transparent;
+    color: #333;
+}
+.mch-landing .dark-mode .input-wrapper input {
+    color: #e2e8f0;
+}
+.mch-landing .toggle-password {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px 12px;
+}
+.mch-landing .remember-forgot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+.mch-landing .remember-me {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    color: #555;
+}
+.mch-landing .dark-mode .remember-me {
+    color: #cbd5e1;
+}
+.mch-landing .forgot-password {
+    font-size: 0.9rem;
+    color: #1E88E5;
+    text-decoration: none;
+}
+.mch-landing .dark-mode .forgot-password {
+    color: #4CC2FF;
+}
+.mch-landing .submit-button {
+    width: 100%;
+    padding: 12px;
+    background-color: #1E88E5;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+}
+.mch-landing .submit-button:hover {
+    background-color: #1976D2;
+}
+.mch-landing .arrow-icon {
+    display: flex;
+    align-items: center;
+}
+.mch-landing .divider {
+    display: flex;
+    align-items: center;
+    margin: 1.5rem 0;
+    color: #999;
+    position: relative;
+    text-align: center;
+}
+.mch-landing .divider::before, .mch-landing .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #ddd;
+}
+.mch-landing .dark-mode .divider::before, .mch-landing .dark-mode .divider::after {
+    background-color: #334155;
+}
+.mch-landing .divider::before {
+    margin-right: 10px;
+}
+.mch-landing .divider::after {
+    margin-left: 10px;
+}
+.mch-landing .social-button {
+    width: 100%;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 1.5rem;
+}
+.mch-landing .social-button:hover {
+    background-color: #f5f5f5;
+}
+.mch-landing .dark-mode .social-button {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+.mch-landing .dark-mode .social-button:hover {
+    background-color: #2d3748;
+}
+.mch-landing .toggle-button {
+    border: none;
+    background: none;
+    color: #1E88E5;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    display: block;
+    margin: 0 auto;
+}
+.mch-landing .dark-mode .toggle-button {
+    color: #4CC2FF;
+}
+.mch-landing .toggle-button:hover {
+    background-color: rgba(30, 136, 229, 0.1);
+}
+.mch-landing .account-type {
+    margin-bottom: 1.25rem;
+}
+.mch-landing .account-type p {
+    font-size: 0.9rem;
+    color: #555;
+    margin-bottom: 8px;
+}
+.mch-landing .dark-mode .account-type p {
+    color: #cbd5e1;
+}
+.mch-landing .radio-options {
+    display: flex;
+    gap: 12px;
+}
+.mch-landing .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #555;
+}
+.mch-landing .dark-mode .radio-option {
+    color: #cbd5e1;
+}
+.mch-landing .radio-option input {
+    accent-color: #1E88E5;
+}
+.mch-landing .terms-check {
+    margin-bottom: 1.5rem;
+}
+.mch-landing .terms-check label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #555;
+    cursor: pointer;
+}
+.mch-landing .dark-mode .terms-check label {
+    color: #cbd5e1;
+}
+.mch-landing .terms-check input {
+    margin-top: 2px;
+    accent-color: #1E88E5;
+}
+.mch-landing .terms-check a {
+    color: #1E88E5;
+    text-decoration: none;
+}
+@media (max-width: 480px) {
+.mch-landing .card-container {
+        width: 95%;
+        margin-top: 20px;
+        margin-bottom: 20px;
+    }
+.mch-landing .auth-card {
+        padding: 1.5rem;
+    }
+.mch-landing .card-header h2 {
+        font-size: 1.5rem;
+    }
+.mch-landing .welcome-title {
+        font-size: 2rem;
+    }
+.mch-landing .role-option span {
+        font-size: 0.75rem;
+    }
+.mch-landing .light-side {
+        align-items: flex-start;
+        padding: 1rem 0;
+    }
+}
+@media (max-height: 700px) {
+.mch-landing .card-container {
+        margin-top: 20px;
+        margin-bottom: 20px;
+    }
+.mch-landing .light-side {
+        align-items: flex-start;
+        padding: 2rem 0;
+    }
+.mch-landing .auth-card {
+        position: relative;
+    }
+.mch-landing .welcome-logo {
+        margin-bottom: 1rem;
+    }
+.mch-landing .welcome-logo svg {
+        width: 60px;
+        height: 60px;
+    }
+.mch-landing .welcome-title {
+        font-size: 2rem;
+    }
+}
+.mch-landing .role-selection-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 20px;
+    padding: 2rem;
+    max-width: 400px;
+    width: 90%;
+    margin: 0 auto;
+    box-shadow: 0 15px 30px rgba(102, 126, 234, 0.25);
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    animation: mch-cardSlideIn 0.8s cubic-bezier(0.23, 1, 0.320, 1);
+}
+.mch-landing .role-selection-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 50%, rgba(255,255,255,0.1) 100%);
+    animation: mch-shimmer 3s ease-in-out infinite;
+}
+.mch-landing .role-selection-card .card-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    position: relative;
+    z-index: 2;
+}
+.mch-landing .role-selection-card .card-header h2 {
+    color: white;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    animation: mch-fadeInUp 0.8s ease-out 0.2s both;
+}
+.mch-landing .role-selection-card .card-header p {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.95rem;
+    font-weight: 400;
+    animation: mch-fadeInUp 0.8s ease-out 0.4s both;
+}
+.mch-landing .role-options {
+    display: grid;
+    gap: 1rem;
+    position: relative;
+    z-index: 2;
+}
+.mch-landing .role-button {
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 16px;
+    padding: 1.5rem 1.25rem;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    animation: mch-roleButtonSlide 0.8s ease-out both;
+}
+.mch-landing .role-button:nth-child(1) {
+    animation-delay: 0.6s;
+}
+.mch-landing .role-button:nth-child(2) {
+    animation-delay: 0.8s;
+}
+.mch-landing .role-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    z-index: -1;
+}
+.mch-landing .role-button:hover::before {
+    opacity: 1;
+}
+.mch-landing .role-button:hover {
+    transform: translateY(-4px) scale(1.01);
+    box-shadow: 0 15px 30px rgba(102, 126, 234, 0.3);
+}
+.mch-landing .role-button:hover .role-icon {
+    transform: translateY(-3px) scale(1.05);
+    animation: mch-iconBounce 0.6s ease-in-out;
+}
+.mch-landing .role-button:hover h3, .mch-landing .role-button:hover p {
+    color: white;
+}
+.mch-landing .role-button:active {
+    transform: translateY(-2px) scale(0.98);
+}
+.mch-landing .role-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 1rem;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+}
+.mch-landing .role-icon::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    opacity: 0.3;
+    transform: scale(1.2);
+    animation: mch-pulse 2s ease-in-out infinite;
+}
+.mch-landing .role-icon svg {
+    color: white;
+    z-index: 2;
+    position: relative;
+}
+.mch-landing .role-button h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin-bottom: 0.5rem;
+    transition: color 0.4s ease;
+}
+.mch-landing .role-button p {
+    font-size: 0.9rem;
+    color: #718096;
+    line-height: 1.4;
+    margin: 0;
+    transition: color 0.4s ease;
+}
+.mch-landing .staff-button:hover .role-icon {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+.mch-landing .staff-button:hover .role-icon::after {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+.mch-landing .patient-button:hover .role-icon {
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+}
+.mch-landing .patient-button:hover .role-icon::after {
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+}
+@keyframes mch-cardSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+@keyframes mch-fadeInUp {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@keyframes mch-roleButtonSlide {
+    0% {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+@keyframes mch-shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+@keyframes mch-pulse {
+    0%, 100% {
+        transform: scale(1.2);
+        opacity: 0.3;
+    }
+    50% {
+        transform: scale(1.4);
+        opacity: 0.1;
+    }
+}
+@keyframes mch-iconBounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(-3px) scale(1.05);
+    }
+    40% {
+        transform: translateY(-6px) scale(1.08);
+    }
+    60% {
+        transform: translateY(-4px) scale(1.06);
+    }
+}
+.mch-landing .dark-mode .role-selection-card {
+    background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+}
+.mch-landing .dark-mode .role-button {
+    background: rgba(45, 55, 72, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mch-landing .dark-mode .role-button h3 {
+    color: #e2e8f0;
+}
+.mch-landing .dark-mode .role-button p {
+    color: #a0aec0;
+}
+.mch-landing .dark-mode .role-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+@media (max-width: 768px) {
+.mch-landing .role-selection-card {
+        padding: 1.5rem;
+        margin: 1rem auto;
+        border-radius: 16px;
+        width: 95%;
+        max-width: 350px;
+    }
+.mch-landing .role-selection-card .card-header h2 {
+        font-size: 1.25rem;
+    }
+.mch-landing .role-selection-card .card-header p {
+        font-size: 0.9rem;
+    }
+.mch-landing .role-button {
+        padding: 1.25rem 1rem;
+    }
+.mch-landing .role-icon {
+        width: 50px;
+        height: 50px;
+    }
+.mch-landing .role-button h3 {
+        font-size: 1.1rem;
+    }
+.mch-landing .role-button p {
+        font-size: 0.85rem;
+    }
+}
+.mch-landing .input-wrapper select {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    outline: none;
+    font-size: 0.95rem;
+    background: transparent;
+    color: #333;
+    border-radius: 0 8px 8px 0;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}
+.mch-landing .input-wrapper select:focus {
+    background: #f0f4fa;
+    color: #1E88E5;
+}
+.mch-landing .dark-mode .input-wrapper select {
+    background: transparent;
+    color: #e2e8f0;
+}
+.mch-landing .input-wrapper select option {
+    color: #333;
+    background: #fff;
+}
+.mch-landing .dark-mode .input-wrapper select option {
+    color: #e2e8f0;
+    background: #1e293b;
+}
+@media (max-width: 480px) {
+.mch-landing .role-selection-card {
+        padding: 1.25rem;
+        width: 98%;
+        max-width: 320px;
+    }
+.mch-landing .role-selection-card .card-header {
+        margin-bottom: 1.25rem;
+    }
+.mch-landing .role-selection-card .card-header h2 {
+        font-size: 1.1rem;
+    }
+.mch-landing .role-button {
+        padding: 1rem 0.75rem;
+    }
+.mch-landing .role-icon {
+        width: 45px;
+        height: 45px;
+        margin-bottom: 0.75rem;
+    }
+}
+.mch-landing .role-selection-card::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: mch-float 6s ease-in-out infinite;
+}
+@keyframes mch-float {
+    0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-15px) rotate(180deg);
+    }
+}
+.mch-landing .sign-up-card .signup-grid {
+    display: grid;
+    
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem; 
+    
+}
+.mch-landing .sign-up-card .signup-grid .form-group {
+    
+    width: 100%;
+}
+.mch-landing .sign-up-card .submit-button {
+    grid-column: 1 / -1; 
+    margin-top: 1rem;
+}
+.mch-landing .sign-up-card .terms-check, .mch-landing .sign-up-card .toggle-button {
+    grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+.mch-landing .sign-up-card .signup-grid {
+        grid-template-columns: 1fr; 
+    }
+}
